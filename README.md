@@ -1,4 +1,4 @@
-# Lab Session 2 — DL & MiniViT on MNIST & Attention Visualization
+# Lab Session 2 — Deep Learning on MNIST & Attention Visualization
 
 **Course:** EPT Thiès — Applied GAAI, Module 0
 **Author:** Dr. Papa-Séga WADE
@@ -12,7 +12,7 @@ Ce lab couvre deux thèmes complémentaires sur l'architecture Transformer :
 | Partie       | Thème                                                                                              | Notebook                         | Durée estimée |
 | ------------ | --------------------------------------------------------------------------------------------------- | -------------------------------- | --------------- |
 | **A**  | Construire 4 architectures (MLP → CNN → CNN+LSTM → MiniViT) et les comparer sur MNIST            | `lab2_mnist_transformer.ipynb` | ~60 min         |
-| **B**  | Visualiser et interpréter l'attention dans un Transformer pré-entraîné (DistilBERT multilingue) | `attention/01_baseline.ipynb`  | ~30 min         |
+| **B**  | Visualiser et interpréter l'attention dans un Transformer pré-entraîné (ModernBERT) | `attention/01_baseline.ipynb`  | ~30 min         |
 | **B+** | *(Extension)* Calculer l'attention à la main et vérifier contre PyTorch                         | `attention/02_extension.ipynb` | ~20 min         |
 
 ## Structure du dépôt
@@ -45,7 +45,7 @@ python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-> **Note :** La première exécution du notebook d'attention téléchargera le modèle `distilbert-base-multilingual-cased` (~530 MB) depuis le Hub Hugging Face.
+> **Note :** La première exécution du notebook d'attention téléchargera le modèle `answerdotai/ModernBERT-base` (~600 MB) depuis le Hub Hugging Face.
 
 ---
 
@@ -73,11 +73,13 @@ Vous allez construire et entraîner **4 architectures** sur le même jeu de donn
 2. Quelle architecture produit la meilleure séparation de classes en t-SNE ? Pourquoi ?
 3. Les cartes d'attention du MiniViT se concentrent-elles sur les pixels de l'encre ?
 
-## Partie B — Visualisation de l'attention (DistilBERT)
+## Partie B — Visualisation de l'attention (ModernBERT)
 
 ### Contexte
 
-Vous allez charger un modèle Transformer **pré-entraîné** (DistilBERT multilingue) et observer comment les différentes *attention heads* se spécialisent sans supervision.
+Vous allez charger un modèle Transformer **pré-entraîné** ([ModernBERT-base](https://huggingface.co/answerdotai/ModernBERT-base), 22 couches, 12 heads, ~149M paramètres) et observer comment les différentes *attention heads* se spécialisent sans supervision.
+
+ModernBERT utilise une architecture d'attention **alternée** : attention globale tous les 3 layers, attention locale (sliding-window) entre. Le chargement force `attn_implementation="eager"` pour matérialiser les poids d'attention (Flash Attention ne les retourne pas).
 
 ### Tâches
 
@@ -85,10 +87,10 @@ Vous allez charger un modèle Transformer **pré-entraîné** (DistilBERT multil
 
    - Générer 3 heatmaps d'attention de différentes couches/heads
    - Trouver le head qui résout la coréférence de `"it"` → `"animal"`
-2. **Multilinguisme** : Appliquer le même modèle sur une phrase en français et une translittération en wolof
+2. **Hors-distribution linguistique** : Appliquer le même modèle (entraîné sur l'anglais) sur une phrase en français et une translittération en wolof
 
-   - Observer la différence de qualité de l'attention entre langues bien et mal représentées
-3. **Entropie des heads** : Calculer l'entropie de chaque head pour identifier les heads les plus spécialisés (basse entropie) vs les plus diffus (haute entropie)
+   - Observer la dégradation de l'attention sur des langues non vues à l'entraînement
+3. **Entropie des heads** : Calculer l'entropie de chaque head (22 couches × 12 heads = 264 heads) pour identifier les heads les plus spécialisés (basse entropie) vs les plus diffus (haute entropie)
 
 ### Extension (optionnel mais recommandé)
 
@@ -106,8 +108,9 @@ Calculer l'attention *à la main* sur un exemple de 3 tokens :
 | Concept clé          | Ce que vous apprenez                                                                                                                                |
 | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Biais inductif        | Le CNN "sait" que les pixels voisins sont liés ; le Transformer doit l'apprendre                                                                   |
-| Self-Attention        | Les heads apprennent des rôles différents**sans supervision** : position, coréférence, syntaxe                                            |
-| Multilingualisme      | Un même modèle fonctionne bien en anglais/français mais produit de l'attention bruitée en wolof → problème de**couverture de données** |
+| Self-Attention        | Les heads apprennent des rôles différents **sans supervision** : position, coréférence, syntaxe                                            |
+| Couverture de données | ModernBERT (English-only) fonctionne sur du français (même script latin) mais produit de l'attention bruitée sur le wolof → problème de **couverture** |
+| Attention alternée    | ModernBERT alterne attention globale et locale (sliding-window) — les features sémantiques émergent dans les couches profondes (8+)        |
 | Calcul de l'attention | L'attention n'est que 4 opérations matricielles : dot product, scale, softmax, weighted sum                                                        |
 
 ---
