@@ -1,0 +1,9 @@
+torch
+torchvision
+numpy
+pandas
+plotly
+scikit-learn
+transformers
+matplotlib
+jupyter

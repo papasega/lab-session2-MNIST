@@ -1,0 +1,23 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
+
+# macOS
+.DS_Store
+
+# Model cache (downloaded by transformers)
+*.bin
+*.safetensors
+
+# Solutions (ne pas committer)
+sol_*.ipynb
+SOLUTIONS*.md
